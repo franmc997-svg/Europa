@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Europa 2026 · Tiempos libres</title>
+<meta name="theme-color" content="#111820">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --ink:#111820; --ink-2:#39485a; --ink-3:#6d7f92;
+  --paper:#eceef1; --card:#ffffff; --line:#d3d9e0;
+  --c:#c9971b;
+  --mad:#c9971b; --rom:#b5451b; --flo:#3e6b4f; --par:#1f3a93; --lon:#c41e3a;
+  --sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --disp:"Oswald","Arial Narrow",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;
+  line-height:1.45;padding-bottom:56px;-webkit-text-size-adjust:100%}
+a{color:inherit}
+
+header{position:sticky;top:0;z-index:50;background:var(--ink);color:#fff;
+  padding:calc(env(safe-area-inset-top) + 10px) 12px 0}
+.brand{display:flex;align-items:baseline;gap:8px;padding-bottom:8px}
+.brand h1{font-family:var(--disp);font-weight:600;font-size:20px;margin:0;
+  letter-spacing:.06em;text-transform:uppercase}
+.brand span{font-family:var(--mono);font-size:10px;color:#8fa2b6;letter-spacing:.12em}
+.gps{margin-left:auto;font-family:var(--mono);font-size:10px;background:none;
+  border:1px solid #35455a;color:#a9bacd;border-radius:99px;padding:4px 9px;cursor:pointer}
+.gps.on{border-color:#4ade80;color:#4ade80}
+.cities{display:flex;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}
+.cities::-webkit-scrollbar{display:none}
+.city{flex:0 0 auto;background:none;border:0;color:#8fa2b6;cursor:pointer;
+  font-family:var(--disp);font-size:14px;letter-spacing:.09em;text-transform:uppercase;
+  padding:9px 12px 8px;border-bottom:4px solid transparent;white-space:nowrap}
+.city.on{color:#fff;border-bottom-color:var(--c)}
+.city b{font-family:var(--mono);font-size:10px;font-weight:400;opacity:.6;margin-left:5px}
+
+.controls{background:var(--card);border-bottom:1px solid var(--line);padding:10px 12px 8px}
+.searchrow{display:flex;gap:8px}
+.searchrow input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;
+  background:#f7f8fa;padding:9px 11px;font-family:var(--sans);font-size:15px;color:var(--ink)}
+.searchrow input:focus{outline:2px solid var(--c);outline-offset:-1px;background:#fff}
+.sort{border:1px solid var(--line);background:#f7f8fa;border-radius:8px;padding:9px 10px;
+  font-family:var(--mono);font-size:11px;cursor:pointer;color:var(--ink-2);white-space:nowrap}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:8px;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:99px;
+  padding:5px 11px;font-size:12px;color:var(--ink-2);cursor:pointer}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+
+main{padding:12px 12px 0;max-width:760px;margin:0 auto}
+.count{font-family:var(--mono);font-size:11px;color:var(--ink-3);margin:2px 0 10px;letter-spacing:.04em}
+.card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);
+  border-radius:6px;margin-bottom:9px;overflow:hidden}
+.card[open]{border-color:var(--c)}
+.card>summary{list-style:none;cursor:pointer;padding:11px 12px;display:flex;gap:10px;align-items:flex-start}
+.card>summary::-webkit-details-marker{display:none}
+.num{flex:0 0 26px;height:26px;border-radius:50%;background:var(--c);color:#fff;
+  font-family:var(--mono);font-size:11px;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.hd{flex:1;min-width:0}
+.nm{font-family:var(--disp);font-size:17px;font-weight:500;letter-spacing:.02em;line-height:1.15}
+.mt{font-family:var(--mono);font-size:11px;color:var(--ink-3);margin-top:3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mt i{font-style:normal;color:var(--c);font-weight:500}
+.pick{flex:0 0 auto;background:none;border:0;font-size:20px;line-height:1;padding:2px 0 0 2px;
+  cursor:pointer;color:var(--line)}
+.pick.on{color:var(--c)}
+.km{font-family:var(--mono);font-size:11px;color:var(--ink-3);text-align:right;padding-top:4px}
+.body{padding:0 12px 12px;border-top:1px dashed var(--line);margin-top:2px;padding-top:10px}
+.desc{font-size:14.5px;color:var(--ink-2);margin:0 0 10px}
+.row{display:flex;gap:8px;font-size:13px;margin-bottom:8px;align-items:flex-start}
+.row b{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--ink-3);
+  flex:0 0 62px;padding-top:2px;text-transform:uppercase}
+.acts{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.btn{flex:1 1 40%;text-align:center;text-decoration:none;border-radius:6px;padding:9px 8px;
+  font-size:13px;font-weight:500;border:1px solid var(--c);color:var(--c);background:#fff;cursor:pointer}
+.btn.fill{background:var(--c);color:#fff}
+.btn.gray{border-color:var(--line);color:var(--ink-2)}
+
+.panel{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);
+  border-radius:6px;padding:14px;margin-bottom:12px}
+.panel h3{font-family:var(--disp);text-transform:uppercase;letter-spacing:.07em;font-size:15px;margin:0 0 4px}
+.panel .kv{display:flex;gap:10px;border-top:1px solid var(--line);padding:8px 0;font-size:13.5px}
+.panel .kv:first-of-type{border-top:0}
+.panel .kv b{font-family:var(--mono);font-size:10px;letter-spacing:.07em;color:var(--ink-3);
+  flex:0 0 84px;padding-top:3px;text-transform:uppercase}
+.note{font-size:12px;color:var(--ink-3);font-family:var(--mono);line-height:1.5;margin-top:14px}
+.empty{text-align:center;color:var(--ink-3);font-size:14px;padding:38px 20px}
+
+/* mapa svg */
+.mapbox{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px}
+svg.plan{width:100%;height:auto;display:block;touch-action:manipulation}
+svg.plan circle.p{cursor:pointer}
+svg.plan circle.p.sel{stroke:var(--ink);stroke-width:3}
+.maplabel{font-family:var(--mono);font-size:9px;fill:var(--ink-3)}
+.scalebar{font-family:var(--mono);font-size:9px;fill:var(--ink-3)}
+#sel{margin-top:10px}
+#map{height:60vh;min-height:320px;border:1px solid var(--line);border-radius:6px;background:#e8ebee}
+.leaflet-popup-content{font-family:var(--sans);font-size:13px;margin:10px 12px}
+.leaflet-popup-content b{font-family:var(--disp);font-size:15px;letter-spacing:.02em}
+.mnum{background:none!important;border:0!important;box-shadow:none!important;color:#fff!important;
+  font-family:var(--mono);font-size:10px;font-weight:500;padding:0!important}
+.mnum::before{display:none!important}
+.lvl{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.l1{background:#22a559}.l2{background:#e0a106}.l3{background:#c0392b}
+.radiohdr{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--ink-3);
+  text-transform:uppercase;margin:9px 0 -2px}
+
+nav{position:fixed;bottom:0;left:0;right:0;z-index:60;display:flex;background:var(--ink);
+  padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:#8fa2b6;padding:11px 2px 12px;cursor:pointer;
+  font-family:var(--disp);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase}
+nav button.on{color:#fff;box-shadow:inset 0 3px 0 var(--c)}
+nav button u{text-decoration:none;font-family:var(--mono);font-size:10px;opacity:.7}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><h1>Tiempos libres</h1><span>EUROPA 2026</span>
+    <button class="gps" id="gps">GPS off</button></div>
+  <div class="cities" id="cities"></div>
+</header>
+
+<div class="controls" id="controls">
+  <div class="searchrow">
+    <input id="q" type="search" placeholder="Buscar lugar, barrio, comida, mirador" autocomplete="off">
+    <button class="sort" id="sort">Orden: ruta</button>
+  </div>
+  <div class="radiohdr" id="radiohdr">A pie desde el hotel</div>
+  <div class="chips" id="radio"></div>
+  <div class="radiohdr">Qué buscas</div>
+  <div class="chips" id="intent"></div>
+</div>
+
+<main>
+  <div class="count" id="count"></div>
+  <div id="list"></div>
+  <div id="picks" hidden></div>
+  <div id="transp" hidden></div>
+  <div id="mapwrap" hidden>
+    <div id="map"></div>
+    <div class="mapbox" id="planbox" hidden><div id="plan"></div></div>
+    <div id="sel"></div>
+    <p class="note" id="mapnote"></p>
+  </div>
+</main>
+
+<nav>
+  <button data-v="list" class="on">Lugares</button>
+  <button data-v="picks">Mi lista <u id="nsel">0</u></button>
+  <button data-v="transp">Transporte</button>
+  <button data-v="map">Mapa</button>
+</nav>
+
+<script>
+/* ============================================================
+   DATOS
+   d  = descripción para decidir si vale la pena
+   tip= consejo práctico
+   tr = cómo llegar desde el hotel de esa ciudad
+   ============================================================ */
+const HOTEL={
+ Madrid:{n:"Hostal Victoria II · Carretas 3",ll:[40.4162,-3.7035]},
+ Roma:{n:"Pinewood Hotel · Via della Pineta Sacchetti 43",ll:[41.9012,12.4198]},
+ Florencia:{n:"Centro histórico (llegada del tour)",ll:[43.7731,11.2560]},
+ "París":{n:"MEININGER Porte de Vincennes · Bd Carnot 37",ll:[48.8470,2.4110]},
+ Londres:{n:"Maiden Oval · 9–13 Clapham Rd",ll:[51.4832,-0.1121]}};
+
+const P=[
+/* ---------- MADRID ---------- */
+{c:"Madrid",n:"Puerta del Sol",z:"Sol",cat:"Plaza",t:15,p:"Gratis",ll:[40.4169,-3.7033],
+ d:"La plaza donde converge todo Madrid y desde donde se miden las carreteras del país. Tiene el Kilómetro 0 en el suelo, la estatua del oso y el madroño y el reloj de las campanadas de fin de año. No es bonita, es funcional: sirve para entender el mapa del centro.",
+ tr:"2 minutos a pie desde el hotel.",
+ tip:"Es tu punto de referencia los tres días. Todo lo demás sale de aquí en radios de 10 a 20 minutos."},
+{c:"Madrid",n:"Plaza Mayor",z:"Centro",cat:"Plaza",t:20,p:"Gratis",ll:[40.4155,-3.7074],
+ d:"Plaza porticada del siglo XVII, cerrada por completo, con la Casa de la Panadería pintada al fresco. Fue mercado, plaza de toros y escenario de ejecuciones. De noche, con las farolas encendidas y sin coches, es de los lugares con más carácter del centro.",
+ tr:"6 minutos a pie desde Sol por calle Mayor.",
+ tip:"Entra por el Arco de Cuchilleros. No cenes en las terrazas de la plaza: son las más caras del barrio."},
+{c:"Madrid",n:"Mercado de San Miguel",z:"Centro",cat:"Comida",t:75,p:"€25–40",ll:[40.4153,-3.7090],
+ d:"Mercado de hierro y cristal de 1916 convertido en un espacio de tapas de pie. Cada puesto vende una cosa: jamón, croquetas, ostras, tortilla, vermut, dulces. No es donde compran los madrileños, pero es la forma más rápida de probar diez cosas distintas en una hora.",
+ tr:"2 minutos a pie desde Plaza Mayor, esquina oeste.",
+ tip:"Picoteo, no cena. Caro por ración y barato como experiencia: repártelo entre varios puestos."},
+{c:"Madrid",n:"Chocolatería San Ginés",z:"Sol",cat:"Comida",t:30,p:"€5–10",ll:[40.4166,-3.7075],i:["Comer","Café","Noche"],
+ d:"Abierta desde 1894 y las 24 horas, en un pasaje junto a la iglesia de San Ginés. Solo hacen churros, porras y chocolate espeso. Es la parada clásica de madrugada, tanto para turistas como para quien vuelve de fiesta.",
+ tr:"4 minutos a pie desde Sol.",
+ tip:"Una porra o cinco churros con chocolate. Es tu cierre perfecto de la primera noche, a dos calles del hotel."},
+{c:"Madrid",n:"Gran Vía",z:"Centro",cat:"Barrio",t:40,p:"Gratis",ll:[40.4200,-3.7025],
+ d:"La avenida que partió el Madrid antiguo en 1910, con edificios de principios de siglo, cines convertidos en teatros musicales y luminosos enormes. Es la calle más fotografiada de la ciudad y la que mejor funciona simplemente caminando.",
+ tr:"5 minutos a pie desde Sol subiendo por Montera o Preciados.",
+ tip:"Mucho mejor de noche. Bájala entera desde Callao hasta Metrópolis para ver los tres tramos."},
+{c:"Madrid",n:"Azotea del Círculo de Bellas Artes",z:"Alcalá",cat:"Mirador",t:45,p:"€5–6",ll:[40.4184,-3.6963],
+ d:"Terraza en la séptima planta de un edificio de 1926, con vista de 360 grados sobre los tejados del centro, Gran Vía, Cibeles y la sierra al fondo. Hay bar y tumbonas, pero se puede subir solo a mirar.",
+ tr:"10 minutos a pie desde Sol por Alcalá. Ascensor hasta arriba.",
+ tip:"La mejor vista del centro al atardecer. Llega unos 40 minutos antes de la puesta de sol."},
+{c:"Madrid",n:"Templo de Debod",z:"Príncipe Pío",cat:"Mirador",t:60,p:"Gratis",ll:[40.4240,-3.7178],
+ d:"Un templo egipcio auténtico del siglo II a.C., regalado por Egipto y remontado piedra a piedra en un parque sobre la ciudad. Está rodeado de estanques que reflejan el templo y el cielo. La puesta de sol sobre la Casa de Campo se ve entera desde aquí.",
+ tr:"Metro L3/L10 a Plaza de España (2 paradas desde Sol) + 8 min a pie. O 22 min andando por Gran Vía.",
+ tip:"La alternativa gratis al Círculo. Llena de gente al atardecer, pero cabe todo el mundo."},
+{c:"Madrid",n:"Palacio Real y Plaza de Oriente",z:"Ópera",cat:"Monumento",t:50,p:"Gratis por fuera",ll:[40.4180,-3.7143],
+ d:"El palacio real más grande de Europa occidental por superficie, con más de 3.000 salas. Por fuera tienes la explanada de la Armería, la catedral de la Almudena enfrente y la Plaza de Oriente con sus estatuas de reyes y el Teatro Real.",
+ tr:"Metro L2 a Ópera (1 parada desde Sol) o 12 min a pie por calle Arenal.",
+ tip:"Por fuera cunde de sobra. Asómate al mirador del oeste: se ve la sierra de Guadarrama en días claros."},
+{c:"Madrid",n:"La Latina y Cava Baja",z:"La Latina",cat:"Comida",t:90,p:"€15–30",ll:[40.4118,-3.7095],
+ d:"El barrio medieval de Madrid, de calles estrechas y en cuesta. La Cava Baja concentra tabernas antiguas una detrás de otra, muchas con azulejo y barra de zinc. Es donde los madrileños salen a tapear de verdad, sobre todo al mediodía del domingo.",
+ tr:"Metro L5 a La Latina, o 12 min a pie bajando desde Plaza Mayor.",
+ tip:"Se hace de bar en bar: una tapa y una caña en cada uno, sin sentarse a cenar en ninguno."},
+{c:"Madrid",n:"Plaza de Santa Ana",z:"Las Letras",cat:"Plaza",t:45,p:"€10–20",ll:[40.4145,-3.7006],
+ d:"Plaza abierta con el Teatro Español en un extremo y terrazas por los cuatro lados. Rodeada de cervecerías históricas como la Cervecería Alemana, donde bebía Hemingway. Ambiente continuo desde media tarde hasta muy tarde.",
+ tr:"6 minutos a pie desde el hotel por Espoz y Mina.",
+ tip:"Está a la vuelta de tu hotel: es el plan B de cualquier noche que llegues cansado."},
+{c:"Madrid",n:"Barrio de Las Letras",z:"Huertas",cat:"Barrio",t:60,p:"Gratis",ll:[40.4142,-3.6985],
+ d:"El barrio donde vivieron Cervantes, Lope de Vega y Quevedo. Tiene versos grabados en letras doradas sobre el pavimento de calle Huertas, librerías de viejo y fachadas del XVIII. Paseo corto, plano y con sombra buena parte del día.",
+ tr:"5 minutos a pie desde el hotel por calle Huertas hacia el este.",
+ tip:"Ideal para llenar una hora suelta sin coger transporte ni pagar nada."},
+{c:"Madrid",n:"Lavapiés",z:"Lavapiés",cat:"Barrio",t:60,p:"€10–20",ll:[40.4090,-3.7010],
+ d:"El barrio más mestizo de la ciudad: restaurantes indios y senegaleses, teterías, corralas del XIX, murales y teatros pequeños. No es turístico y por eso da otra imagen de Madrid, más popular y menos escaparate.",
+ tr:"Metro L3 a Lavapiés, o 15 min a pie cuesta abajo desde Sol.",
+ tip:"Ojo, la vuelta es toda cuesta arriba. Si vas cansado, sube en metro."},
+{c:"Madrid",n:"Mercado de San Antón",z:"Chueca",cat:"Comida",t:60,p:"€15–25",ll:[40.4223,-3.6975],
+ d:"Mercado de tres plantas en Chueca: puestos abajo, tapas en el medio y una terraza con parrilla en la azotea. Mucho menos saturado que San Miguel y con precios de barrio en la planta baja.",
+ tr:"Metro L5 a Chueca, o 12 min a pie desde Gran Vía.",
+ tip:"La azotea es gratis para subir. Buena alternativa si San Miguel está imposible."},
+{c:"Madrid",n:"Malasaña",z:"Malasaña",cat:"Barrio",t:75,p:"€10–25",ll:[40.4266,-3.7038],
+ d:"El barrio de la movida de los ochenta, hoy lleno de tiendas vintage, cafés de especialidad y bares pequeños. Gira alrededor de la plaza del Dos de Mayo y las calles que salen de calle Fuencarral. Es el Madrid joven, no el de postal.",
+ tr:"Metro L1 a Tribunal (2 paradas desde Sol), o 15 min a pie desde Gran Vía.",
+ tip:"Mejor a partir de las 20:00. De día muchas tiendas abren tarde."},
+{c:"Madrid",n:"Parque del Retiro y Palacio de Cristal",z:"Retiro",cat:"Parque",t:90,p:"Gratis",ll:[40.4136,-3.6825],
+ d:"125 hectáreas de jardín que fueron el parque privado del rey hasta 1868. Dentro están el estanque con barcas, el monumento a Alfonso XII y el Palacio de Cristal, un invernadero de vidrio y hierro de 1887 que hoy acoge instalaciones de arte contemporáneo, siempre gratis.",
+ tr:"Metro L2 a Retiro (3 paradas desde Sol), o 20 min a pie por Alcalá.",
+ tip:"Entra por Alcalá, estanque, Palacio de Cristal y sal por Puerta de Alcalá. Encadena solo."},
+{c:"Madrid",n:"Puerta de Alcalá y Cibeles",z:"Recoletos",cat:"Monumento",t:30,p:"Gratis",ll:[40.4200,-3.6889],
+ d:"El arco neoclásico de 1778 que era la entrada este de la ciudad, y a cinco minutos la fuente de Cibeles con el Palacio de Comunicaciones detrás. Es el eje monumental de Madrid, el que ves iluminado en todas las fotos nocturnas.",
+ tr:"15 minutos a pie desde Sol por calle Alcalá, todo recto.",
+ tip:"Encaja exacto entre el Retiro y el barrio de Salamanca, sin desviarte."},
+{c:"Madrid",n:"Barrio de Salamanca",z:"Salamanca",cat:"Compras",t:60,p:"Variable",ll:[40.4290,-3.6800],
+ d:"El ensanche burgués del XIX, con manzanas rectas, aceras anchas y las calles Serrano, Velázquez y Ortega y Gasset llenas de moda española e internacional. Aunque no compres nada, es el paseo más tranquilo y despejado del centro.",
+ tr:"Metro L4 a Serrano, o 10 min a pie desde Puerta de Alcalá.",
+ tip:"Buen plan para la última mañana: sin colas, sin cuestas y cerca del Retiro."},
+{c:"Madrid",n:"El Rastro",z:"La Latina",cat:"Mercado",t:90,p:"Gratis",ll:[40.4078,-3.7076],
+ d:"El mercadillo al aire libre más antiguo de Madrid, en la Ribera de Curtidores. Cientos de puestos de segunda mano, antigüedades, ropa y trastos, con bares desbordados alrededor. Es un fenómeno social más que una compra.",
+ tr:"Metro L5 a La Latina, o 15 min a pie desde Plaza Mayor.",
+ tip:"Solo domingos y festivos, de 9:00 a 15:00. Si te cae un domingo libre, es el mejor plan de mañana."},
+
+/* ---------- ROMA ---------- */
+{c:"Roma",n:"Piazza San Pietro",z:"Vaticano",cat:"Monumento",t:45,p:"Gratis",ll:[41.9022,12.4568],
+ d:"La plaza elíptica de Bernini, con 284 columnas en cuatro filas y un obelisco egipcio en el centro. Desde dos puntos marcados en el suelo, las cuatro filas se alinean y parecen una sola. Entrar a la basílica es gratis pero con cola y control; la plaza no.",
+ tr:"Bus 46 o 49, o Metro A a Ottaviano. Unos 25–30 min desde tu hotel en Aurelio.",
+ tip:"Si el tour entra después, aquí quédate solo con la plaza y la columnata."},
+{c:"Roma",n:"Castel Sant'Angelo",z:"Borgo",cat:"Monumento",t:40,p:"Gratis por fuera",ll:[41.9031,12.4663],
+ d:"Empezó como mausoleo del emperador Adriano en el año 139, luego fue fortaleza papal, prisión y refugio conectado al Vaticano por un pasadizo elevado. Es un cilindro macizo junto al Tíber que cambia de color al atardecer.",
+ tr:"12 minutos a pie desde San Pedro por Via della Conciliazione.",
+ tip:"Rodéalo por la orilla. La terraza de arriba es de pago; por fuera la estampa ya vale."},
+{c:"Roma",n:"Ponte Sant'Angelo",z:"Centro",cat:"Monumento",t:15,p:"Gratis",ll:[41.9016,12.4665],
+ d:"Puente romano del año 134 decorado con diez ángeles diseñados por Bernini, cada uno con un instrumento de la Pasión. Es peatonal y une el castillo con el centro histórico. Al anochecer se ilumina y se llena de músicos.",
+ tr:"Al pie del castillo. Cruzándolo ya estás en el centro histórico.",
+ tip:"Es la bisagra natural entre el Vaticano y Piazza Navona: pasas por aquí sí o sí."},
+{c:"Roma",n:"Piazza Navona",z:"Centro",cat:"Plaza",t:30,p:"Gratis",ll:[41.8992,12.4731],
+ d:"Conserva la forma alargada del estadio de Domiciano que había debajo. Tiene tres fuentes, la central es la de los Cuatro Ríos de Bernini, con un obelisco sobre una roca hueca. Alrededor, retratistas, terrazas caras y la iglesia de Borromini.",
+ tr:"10 minutos a pie desde Ponte Sant'Angelo.",
+ tip:"Toma algo en las calles laterales, no en la plaza: la diferencia de precio es de tres a uno."},
+{c:"Roma",n:"Pantheon",z:"Centro",cat:"Monumento",t:35,p:"€5",ll:[41.8986,12.4769],
+ d:"El edificio antiguo mejor conservado del mundo, de hace casi 1.900 años, con la mayor cúpula de hormigón sin refuerzo jamás construida y un óculo abierto de nueve metros. Dentro está enterrado Rafael. Como constructor, es el sitio que más te va a interesar de Roma.",
+ tr:"6 minutos a pie desde Piazza Navona.",
+ tip:"Ahora se paga entrada. Aunque no entres, la fachada iluminada de noche es de las mejores estampas."},
+{c:"Roma",n:"Fontana di Trevi",z:"Trevi",cat:"Monumento",t:25,p:"Gratis",ll:[41.9009,12.4833],
+ d:"Fuente barroca de 1762 encajada contra la fachada de un palacio, con Océano saliendo entre rocas. Sigue alimentada por un acueducto del año 19 a.C. Aparece de golpe al girar una esquina, sin plaza que la anuncie.",
+ tr:"9 minutos a pie desde el Pantheon.",
+ tip:"O muy temprano o pasadas las 22:00. A media tarde es una pared de gente."},
+{c:"Roma",n:"Piazza di Spagna",z:"Spagna",cat:"Plaza",t:30,p:"Gratis",ll:[41.9058,12.4823],
+ d:"La escalinata de Trinità dei Monti, 135 peldaños que suben en curvas hasta la iglesia, con la fuente de la Barcaccia abajo. A los lados arrancan Via Condotti y las calles de tiendas de lujo.",
+ tr:"9 minutos a pie desde Trevi. Metro A en Spagna para volver.",
+ tip:"Prohibido sentarse en la escalinata, hay multa. Sube arriba del todo: la vista compensa."},
+{c:"Roma",n:"Trastevere",z:"Trastevere",cat:"Comida",t:120,p:"€25–35",ll:[41.8896,12.4695],
+ d:"El barrio al otro lado del Tíber, de calles de adoquín estrechas, fachadas ocre cubiertas de hiedra y ropa tendida. Concentra las trattorias tradicionales y por la noche se llena de gente en la Piazza Santa Maria. Es donde mejor se cena en Roma sin salirse del centro.",
+ tr:"Tram 8 desde Largo Argentina, o 20 min a pie cruzando Ponte Sisto.",
+ tip:"Reserva o llega antes de las 20:00. Carbonara, cacio e pepe, supplì y tiramisú."},
+{c:"Roma",n:"Campo de' Fiori",z:"Centro",cat:"Mercado",t:30,p:"Gratis",ll:[41.8955,12.4723],
+ d:"Mercado de fruta, verdura y especias por la mañana, plaza de bares por la noche. En el centro, la estatua de Giordano Bruno, quemado aquí en 1600. Es la única plaza histórica de Roma que nunca tuvo iglesia.",
+ tr:"5 minutos a pie desde Piazza Navona.",
+ tip:"El mercado cierra a mediodía. Queda justo de paso hacia Trastevere."},
+{c:"Roma",n:"Gianicolo · Piazzale Garibaldi",z:"Gianicolo",cat:"Mirador",t:60,p:"Gratis",ll:[41.8917,12.4620],
+ d:"La colina sobre Trastevere, con la panorámica más completa de Roma: se ven las cúpulas, el Vittoriano y San Pedro de un solo golpe de vista. Hay bustos de los garibaldinos entre pinos y, todos los días a mediodía, un cañonazo.",
+ tr:"Bus 115 desde Trastevere, o 20 min de subida a pie. Es de lo más cercano a tu hotel.",
+ tip:"Tu mirador de Roma: sin cola, sin entrada y del lado de la ciudad donde duermes."},
+{c:"Roma",n:"Via Cola di Rienzo",z:"Prati",cat:"Compras",t:60,p:"Variable",ll:[41.9074,12.4665],
+ d:"La calle comercial de Prati, el barrio elegante junto al Vaticano. Tiendas de ropa españolas e italianas, zapaterías, y Castroni y Franchi para café, pasta y productos italianos que sí se pueden llevar en la maleta.",
+ tr:"Metro A a Ottaviano o Lepanto. A 10 minutos del Vaticano.",
+ tip:"El plan perfecto para la última mañana del 3 de septiembre, sin alejarte del eje del aeropuerto."},
+{c:"Roma",n:"Colosseo y Fori Imperiali",z:"Celio",cat:"Monumento",t:60,p:"Gratis por fuera",ll:[41.8902,12.4922],
+ d:"El anfiteatro del año 80, para 50.000 espectadores, y al lado el conjunto de foros imperiales excavados por debajo del nivel de la calle. La avenida que los cruza es peatonal los domingos y permite ver todo el yacimiento desde arriba sin pagar.",
+ tr:"Metro B a Colosseo. Desde tu hotel: Metro A hasta Termini y cambio a la B.",
+ tip:"Si el tour ya lo incluye, no repitas. Si no, el paseo exterior ya enseña casi todo."},
+{c:"Roma",n:"Altare della Patria",z:"Piazza Venezia",cat:"Mirador",t:45,p:"€17 ascensor",ll:[41.8947,12.4839],
+ d:"El monumento blanco enorme a Víctor Manuel II, que los romanos llaman la máquina de escribir. Las terrazas bajas son gratis; un ascensor panorámico sube al techo, desde donde se ve la Via dei Fori Imperiali en línea recta hasta el Coliseo.",
+ tr:"15 minutos a pie desde el Pantheon bajando hacia Piazza Venezia.",
+ tip:"Las terrazas gratuitas ya dan buena vista. El ascensor solo si quieres la panorámica completa."},
+{c:"Roma",n:"Giolitti",z:"Centro",cat:"Comida",t:20,p:"€3–6",ll:[41.9000,12.4779],i:["Comer","Café"],
+ d:"Heladería de 1900 a espaldas del Pantheon, con mostrador de mármol y camareros de chaqueta blanca. Sirven decenas de sabores y montan la nata sin cargo. Es la referencia clásica del gelato romano.",
+ tr:"3 minutos a pie desde el Pantheon.",
+ tip:"Se paga primero en caja y se enseña el ticket en el mostrador. Si no, no te atienden."},
+{c:"Roma",n:"Villa Borghese y Terraza del Pincio",z:"Pinciano",cat:"Parque",t:75,p:"Gratis",ll:[41.9110,12.4790],
+ d:"El gran parque del norte del centro, con lago, pinos y museos. Su borde sur es la terraza del Pincio, un balcón sobre Piazza del Popolo con la cúpula de San Pedro alineada al fondo. Es de las mejores puestas de sol de la ciudad.",
+ tr:"Sube desde Piazza di Spagna por la escalinata, o Metro A a Flaminio.",
+ tip:"Sombra abundante: el mejor refugio si el calor de Roma aprieta a media tarde."},
+{c:"Roma",n:"Mercato di Testaccio",z:"Testaccio",cat:"Comida",t:60,p:"€8–15",ll:[41.8776,12.4750],
+ d:"Mercado moderno en el barrio obrero donde nació la cocina romana. Puestos de verdura junto a bocadillerías legendarias como Mordi e Vai, que rellenan el pan con guisos de la casa. Precios de barrio, no de centro.",
+ tr:"Metro B a Piramide + 8 min a pie. Cierra a media tarde.",
+ tip:"Ir a mediodía. Se come de pie y se gasta un tercio de lo que cuesta el centro."},
+
+/* -- Roma: radio 15 min desde el Pinewood -- */
+{c:"Roma",n:"Metro Cornelia",z:"Aurelio",cat:"Transporte",t:10,p:"€1,50",ll:[41.9006,12.4130],w:10,i:["Caminar"],
+ q:"Cornelia Metro Roma",
+ d:"Tu puerta de entrada a la ciudad. Desde Cornelia son cuatro paradas de la línea A hasta Ottaviano, la estación del Vaticano. Todo el Roma grande sale de aquí, no de una caminata desde el hotel.",
+ tr:"Unos 600 m, 9 o 10 minutos a pie desde el hotel.",
+ tip:"Interioriza este trayecto el primer día: lo vas a repetir todas las mañanas y todas las noches."},
+{c:"Roma",n:"Cacio & Peppe (cerca del hotel)",z:"Aurelio",cat:"Comida",t:75,p:"€20–30",ll:[41.9040,12.4245],w:15,
+ q:"Cacio e Pepe ristorante Via della Pineta Sacchetti Roma",
+ d:"Trattoria de barrio a un cuarto de hora andando, con la pasta romana clásica y precio de zona residencial, no de centro. La clave es que no exige meterse en el metro ni volver al casco histórico.",
+ tr:"15 minutos a pie desde el hotel.",
+ tip:"El plan perfecto de la noche del 31: ducha, salir andando, pasta romana y volver andando."},
+{c:"Roma",n:"Parco del Pineto",z:"Aurelio",cat:"Parque",t:60,p:"Gratis",ll:[41.9070,12.4230],w:14,i:["Parque","Caminar","Tranquilo"],
+ d:"Parque urbano de pinos mediterráneos y colinas suaves, el bosque hacia el que mira tu hotel. Casi no lo pisan turistas: es zona de vecinos corriendo y paseando perros.",
+ tr:"Unos 14 minutos a pie desde el hotel, hacia el norte.",
+ tip:"Buen respiro de mañana temprano si un día te sobra una hora antes de bajar al centro."},
+{c:"Roma",n:"Terraza del Pinewood Hotel",z:"Aurelio",cat:"Hotel",t:45,p:"Consumo",ll:[41.9012,12.4198],w:0,i:["Tranquilo","Noche","Fotos"],
+ q:"Pinewood Hotel Rome",
+ d:"Terraza panorámica del propio hotel, orientada hacia la zona de pinos. Con el bar abajo, una noche tranquila aquí puede rendir más que forzar una salida al centro después de un día largo.",
+ tr:"Cero desplazamiento.",
+ tip:"Guárdala para la noche en que lleguéis fundidos. En Roma el hotel es base de metro, no base peatonal."},
+
+/* ---------- FLORENCIA ---------- */
+{c:"Florencia",n:"Piazza del Duomo",z:"Centro",cat:"Monumento",t:60,p:"Gratis por fuera",ll:[43.7731,11.2560],
+ d:"La catedral de Santa Maria del Fiore, con la cúpula de Brunelleschi levantada sin cimbra entre 1420 y 1436, el campanile de Giotto y el baptisterio con las puertas del Paraíso. El revestimiento es mármol verde, blanco y rosa. Es la lección de construcción más importante del Renacimiento.",
+ tr:"10 minutos a pie desde Santa Maria Novella, donde suelen dejar los tours.",
+ tip:"Da la vuelta completa al edificio: cada fachada y cada lateral cambia por completo."},
+{c:"Florencia",n:"Piazza della Signoria",z:"Centro",cat:"Plaza",t:40,p:"Gratis",ll:[43.7696,11.2558],
+ d:"El centro político de Florencia desde el siglo XIV, presidido por el Palazzo Vecchio y su torre. La Loggia dei Lanzi, en una esquina, es un museo de escultura al aire libre y gratuito, con el Perseo de Cellini y el Rapto de las Sabinas.",
+ tr:"5 minutos a pie desde el Duomo.",
+ tip:"El David de la puerta es una copia; el original está en la Accademia, con cola y entrada."},
+{c:"Florencia",n:"Ponte Vecchio",z:"Centro",cat:"Monumento",t:25,p:"Gratis",ll:[43.7680,11.2531],
+ d:"El único puente de Florencia que sobrevivió a la Segunda Guerra Mundial, con casas y talleres colgando sobre el Arno desde 1345. Antes eran carnicerías; desde el siglo XVI, joyerías. Encima corre el Corredor Vasariano que unía el Palazzo Vecchio con el Pitti.",
+ tr:"4 minutos a pie desde Piazza della Signoria.",
+ tip:"Se ve mucho mejor desde el puente siguiente, Ponte Santa Trinita, que estando encima."},
+{c:"Florencia",n:"Piazzale Michelangelo",z:"Oltrarno",cat:"Mirador",t:75,p:"Gratis",ll:[43.7629,11.2650],
+ d:"Explanada sobre la orilla sur desde donde se ve Florencia entera: la cúpula, el campanile, el Arno y sus puentes en una sola imagen. Es la foto clásica de la ciudad y no cuesta nada.",
+ tr:"Bus 12 o 13 desde el centro, o 25 min de subida a pie desde Ponte Vecchio.",
+ tip:"Si el tour deja libre la tarde, este es el plan del atardecer. Sube en bus y baja andando."},
+{c:"Florencia",n:"Mercato Centrale",z:"San Lorenzo",cat:"Comida",t:60,p:"€10–20",ll:[43.7765,11.2537],
+ d:"Edificio de hierro de 1874: abajo el mercado de siempre, arriba una planta de puestos de comida con pasta fresca, trufa, pizza y lampredotto. Rápido, con mesas comunes y aire acondicionado.",
+ tr:"7 minutos a pie desde el Duomo.",
+ tip:"La mejor opción para comer en un día de tour con horario apretado."},
+{c:"Florencia",n:"All'Antico Vinaio",z:"Centro",cat:"Comida",t:30,p:"€8–12",ll:[43.7690,11.2570],
+ d:"Bocadillería diminuta en Via dei Neri que se hizo famosa por sus schiacciate: pan plano toscano relleno de embutidos, cremas y verduras, del tamaño de un antebrazo. Hay varios locales seguidos en la misma calle, todos suyos.",
+ tr:"3 minutos a pie desde Piazza della Signoria.",
+ tip:"La cola es larga pero avanza rápido. Se come de pie o sentado en el bordillo, como todo el mundo."},
+{c:"Florencia",n:"Santa Croce",z:"Santa Croce",cat:"Monumento",t:40,p:"Gratis por fuera",ll:[43.7686,11.2622],
+ d:"Basílica franciscana con fachada de mármol del XIX y una plaza amplia delante. Dentro están las tumbas de Miguel Ángel, Galileo, Maquiavelo y Rossini, y frescos de Giotto. Es el panteón de los italianos ilustres.",
+ tr:"8 minutos a pie desde Piazza della Signoria.",
+ tip:"La plaza tiene mucho menos gentío que el Duomo y bares con precio razonable."},
+
+/* ---------- PARÍS ---------- */
+{c:"París",n:"Château de Vincennes",z:"Vincennes",cat:"Monumento",t:60,p:"Gratis por fuera",ll:[48.8425,2.4360],
+ d:"Fortaleza real medieval con la torre del homenaje más alta de Europa, 52 metros, y una capilla gótica al estilo de la Sainte-Chapelle. Fue residencia de reyes, prisión y fábrica de armas. Casi ningún turista lo visita.",
+ tr:"Metro L1 dirección Vincennes, 2 paradas desde Porte de Vincennes. Seis minutos.",
+ tip:"Lo tienes prácticamente en la puerta del hotel. Perfecto para una mañana temprana o una vuelta con poca energía."},
+{c:"París",n:"Bois de Vincennes",z:"Vincennes",cat:"Parque",t:75,p:"Gratis",ll:[48.8330,2.4340],w:15,
+ d:"El parque más grande de París, casi tres veces el Central Park, con lagos, barcas de remo, un templo budista y un jardín botánico. Es el pulmón del este de la ciudad y lo usan los vecinos, no los turistas.",
+ tr:"10 minutos a pie desde el hotel hacia el sur.",
+ tip:"Plan de mañana sin coger metro ni gastar un euro. Buen respiro entre días intensos."},
+{c:"París",n:"Louvre y Pirámide",z:"1er",cat:"Monumento",t:45,p:"Gratis por fuera",ll:[48.8606,2.3376],
+ d:"Antiguo palacio real convertido en el museo más visitado del mundo, con la pirámide de vidrio de Ieoh Ming Pei de 1989 en el patio. De noche, iluminada y con el patio medio vacío, la relación entre el edificio barroco y la estructura de acero y vidrio se lee mucho mejor.",
+ tr:"Metro L1 directa desde Porte de Vincennes a Palais Royal–Musée du Louvre. 20 min sin trasbordo.",
+ tip:"Tu línea 1 te deja en la puerta. Por fuera y de noche es el mejor momento."},
+{c:"París",n:"Jardin des Tuileries",z:"1er",cat:"Parque",t:45,p:"Gratis",ll:[48.8635,2.3270],
+ d:"Jardín francés diseñado por Le Nôtre, el mismo de Versalles, que conecta el Louvre con la Place de la Concorde en línea recta. Estanques circulares, esculturas modernas entre los setos y sillas metálicas verdes que se pueden mover a donde quieras.",
+ tr:"Justo al salir del Louvre hacia el oeste. Metro L1 estación Tuileries.",
+ tip:"Las sillas son gratis y se llevan al sol o a la sombra. Es la pausa oficial de París."},
+{c:"París",n:"Trocadéro y Torre Eiffel",z:"16e",cat:"Mirador",t:75,p:"Gratis",ll:[48.8620,2.2873],
+ d:"La explanada del Palais de Chaillot es el punto desde donde la torre se ve entera, de frente y elevada, con los jardines y fuentes por delante. Desde el pie de la torre no se ve nada parecido. Cada hora en punto, al anochecer, la torre destella cinco minutos.",
+ tr:"Metro L1 a Franklin D. Roosevelt + L9 a Trocadéro. Unos 35 min desde el hotel.",
+ tip:"Llega a Trocadéro antes del anochecer y espera al primer destello. Cuidado con los carteristas."},
+{c:"París",n:"Champ de Mars",z:"7e",cat:"Parque",t:45,p:"Gratis",ll:[48.8556,2.2986],
+ d:"La gran explanada de césped a los pies de la torre, orientada hacia la Escuela Militar. Es donde la gente se sienta con comida y bebida a mirar hacia arriba. Más tranquilo que el Trocadéro y con la torre en escorzo.",
+ tr:"Cruza el Pont d'Iéna desde Trocadéro, 10 minutos a pie.",
+ tip:"El complemento del Trocadéro: foto arriba, descanso abajo. Se hacen en el mismo paseo."},
+{c:"París",n:"Île de la Cité y Notre-Dame",z:"4e",cat:"Monumento",t:60,p:"Gratis por fuera",ll:[48.8530,2.3499],
+ d:"La isla donde nació París, con Notre-Dame reabierta tras la restauración del incendio de 2019. La fachada oeste, los arbotantes desde el jardín trasero y el ábside desde el puente son gratis y no tienen cola. Al lado está la Sainte-Chapelle, con sus vidrieras.",
+ tr:"Metro L1 a Hôtel de Ville + 8 min a pie cruzando el Sena.",
+ tip:"Para entrar hay que reservar franja horaria gratis en la web. Por fuera, sin nada."},
+{c:"París",n:"Le Marais y Place des Vosges",z:"3e/4e",cat:"Barrio",t:90,p:"Gratis",ll:[48.8555,2.3655],
+ d:"Barrio de palacetes del XVII que se libró de las reformas de Haussmann, así que conserva la trama medieval. La Place des Vosges es la plaza más antigua de la ciudad, con arcadas de ladrillo rojo por los cuatro lados. Tiendas pequeñas, galerías y falafel en Rue des Rosiers.",
+ tr:"Metro L1 a Saint-Paul. 15 minutos desde el hotel.",
+ tip:"Es de los pocos barrios que sigue vivo el domingo, cuando media ciudad cierra."},
+{c:"París",n:"Marché des Enfants Rouges",z:"3e",cat:"Comida",t:60,p:"€12–20",ll:[48.8630,2.3625],
+ d:"El mercado cubierto más antiguo de París, de 1615, hoy media docena de puestos de comida marroquí, japonesa, italiana y francesa con mesas apretadas entre pasillos. Se come bien y sin protocolo.",
+ tr:"Metro L8 a Filles du Calvaire + 5 min a pie. Cerrado los lunes.",
+ tip:"Antes de las 13:00 o no hay mesa. Está dentro del Marais: se hacen juntos."},
+{c:"París",n:"Montmartre y Sacré-Cœur",z:"18e",cat:"Mirador",t:120,p:"Gratis",ll:[48.8867,2.3431],
+ d:"El punto más alto de París, coronado por la basílica blanca del Sacré-Cœur. Detrás sobrevive el pueblo: Place du Tertre con pintores, la viña, el Moulin de la Galette y calles empinadas de escaleras. Desde la escalinata se ve la ciudad entera hacia el sur.",
+ tr:"Metro L1 a Châtelet + L4 a Château Rouge, o funicular desde Anvers (L2). Unos 45 min.",
+ tip:"Sube por Abbesses. No aceptes pulseras ni juegos de cartas en la escalinata: es estafa."},
+{c:"París",n:"Arco del Triunfo y Champs-Élysées",z:"8e",cat:"Monumento",t:75,p:"€16 subida",ll:[48.8738,2.2950],
+ d:"El arco de Napoleón, 50 metros, en el centro de una rotonda de doce avenidas. Desde la azotea se ve la estrella completa y la torre Eiffel a un lado, sin que el propio arco estorbe la foto, que es lo que le pasa a otros miradores.",
+ tr:"Metro L1 directa hasta Charles de Gaulle–Étoile. 30 min sin cambios.",
+ tip:"Se cruza por el paso subterráneo, nunca por la rotonda. Última subida sobre las 22:30 en verano."},
+{c:"París",n:"Azotea Galeries Lafayette",z:"9e",cat:"Mirador",t:40,p:"Gratis",ll:[48.8735,2.3320],
+ d:"Grandes almacenes de 1912 con una cúpula de vidrio policromado sobre el atrio central y una terraza abierta en la azotea. La vista alcanza la Ópera Garnier, los tejados de zinc y la torre Eiffel. No hay que comprar ni pagar nada.",
+ tr:"Metro L1 a Concorde + L8/L9 a Chaussée d'Antin–La Fayette.",
+ tip:"El mirador gratis que casi nadie te cuenta. La Ópera Garnier está a dos minutos: hazlos juntos."},
+{c:"París",n:"Saint-Germain-des-Prés",z:"6e",cat:"Barrio",t:75,p:"€10–25",ll:[48.8540,2.3335],
+ d:"El barrio de los cafés literarios: Les Deux Magots y Café de Flore, donde escribían Sartre y Beauvoir. Alrededor, librerías, galerías, la iglesia románica más antigua de París y calles cortas fáciles de recorrer.",
+ tr:"Metro L1 a Châtelet + L4 a Saint-Germain-des-Prés.",
+ tip:"Un café en la terraza de Flore cuesta lo que una comida en otro sitio. Vale por una vez."},
+{c:"París",n:"Barrio Latino y Panthéon",z:"5e",cat:"Barrio",t:75,p:"Gratis por fuera",ll:[48.8462,2.3464],
+ d:"El barrio de la Sorbona, con la cúpula neoclásica del Panthéon donde están enterrados Voltaire, Curie y Hugo, y dentro el péndulo de Foucault. Rue Mouffetard es una calle en cuesta llena de mercado y restaurantes baratos.",
+ tr:"Cruza a pie desde Notre-Dame en 10 min, o Metro L1 a Bastille + L5.",
+ tip:"La mejor relación precio-ambiente del centro para comer o cenar."},
+{c:"París",n:"Canal Saint-Martin",z:"10e",cat:"Barrio",t:60,p:"Gratis",ll:[48.8710,2.3660],
+ d:"Canal de 1825 con esclusas todavía en uso y puentes peatonales de hierro curvado. A la orilla se sientan los parisinos al atardecer con comida y una botella. Es el París cotidiano, sin monumento a la vista.",
+ tr:"Metro L1 a Bastille + L5 a Jacques Bonsergent.",
+ tip:"Mejor de 18:00 en adelante y con buen tiempo. Compra algo antes y siéntate en el borde."},
+{c:"París",n:"Bercy Village",z:"12e",cat:"Compras",t:60,p:"Variable",ll:[48.8330,2.3860],
+ d:"Antiguas bodegas de vino del siglo XIX, con sus muros de piedra y vías de tren aún en el pavimento, reconvertidas en una calle peatonal de tiendas, cines y terrazas. Al lado, el parque de Bercy.",
+ tr:"Metro L1 a Bercy o Cour Saint-Émilion. 10 minutos desde el hotel.",
+ tip:"El plan cercano de una noche floja: buena rehabilitación industrial y sin turismo de masas."},
+{c:"París",n:"Ópera Garnier",z:"9e",cat:"Monumento",t:45,p:"Gratis por fuera",ll:[48.8720,2.3316],
+ d:"El teatro de ópera de 1875, el edificio más recargado del Segundo Imperio: mármoles de colores, dorados, la gran escalinata y un techo pintado por Chagall. Inspiró El fantasma de la ópera. La fachada por sí sola ya es el espectáculo.",
+ tr:"Metro L1 a Palais Royal + L7 a Opéra. Unos 25 min.",
+ tip:"Se puede visitar por dentro con entrada. Está pegada a la azotea de Galeries Lafayette."},
+
+/* -- París: radio 15 min desde el MEININGER -- */
+{c:"París",n:"Lenôtre Vincennes",z:"Vincennes",cat:"Café",t:30,p:"€6–12",ll:[48.8480,2.4155],w:4,i:["Café","Comer"],
+ q:"Lenôtre Vincennes",
+ d:"Pastelería y traiteur de una de las casas clásicas francesas, a cuatro minutos del hotel. Croissants, viennoiserie y tartas hechas como se debe, sin desplazarse ni hacer cola de turista.",
+ tr:"4 minutos a pie desde el hotel.",
+ tip:"Cambia el desayuno del hotel por este al menos una mañana. Es la manera barata de desayunar como francés."},
+{c:"París",n:"Metro Porte de Vincennes",z:"12e",cat:"Transporte",t:7,p:"€2,50",ll:[48.8470,2.4108],w:7,i:["Caminar"],
+ q:"Porte de Vincennes metro Paris",
+ d:"Terminal de la Línea 1, la columna vertebral de tu itinerario parisino. Desde aquí, sin trasbordo: Bastille, Châtelet, Louvre, Tuileries, Concorde, Champs-Élysées y Étoile.",
+ tr:"7 minutos a pie desde el hotel.",
+ tip:"Al ser terminal, siempre coges el tren vacío y con asiento. Ventaja real al volver de noche."},
+{c:"París",n:"Fresque Oru Totem",z:"20e",cat:"Arte",t:15,p:"Gratis",ll:[48.8480,2.4090],w:3,i:["Fotos","Caminar"],
+ q:"Fresque Oru Totem Paris",
+ d:"Mural urbano de gran formato a tres minutos del hotel. No justifica un viaje, pero sí un desvío de cinco minutos al salir o al volver.",
+ tr:"3 minutos a pie desde el hotel.",
+ tip:"Lo tienes de camino al metro: sale gratis en tiempo."},
+{c:"París",n:"Barrio de Porte de Vincennes",z:"12e/20e",cat:"Barrio",t:45,p:"Gratis",ll:[48.8465,2.4050],w:5,i:["Caminar","Noche","Comer"],
+ q:"Cours de Vincennes Paris",
+ d:"El París que se vive, no el que se visita: panaderías, brasseries de barrio, el Cours de Vincennes con sus árboles y vecinos haciendo la compra. Es donde realmente estás alojado.",
+ tr:"5 a 15 minutos a pie en cualquier dirección desde el hotel.",
+ tip:"Cena aquí una noche en vez de en el centro: mismo plato, la mitad de precio y sin metro de vuelta."},
+{c:"París",n:"Aquarium Tropical · Palais de la Porte Dorée",z:"12e",cat:"Museo",t:75,p:"€12",ll:[48.8350,2.4090],w:15,
+ q:"Aquarium Tropical Palais de la Porte Doree Paris",
+ d:"Acuario tropical dentro de un palacio art déco de 1931, con relieves en toda la fachada. Interesante tanto por los peces como por el edificio, que es de los mejores ejemplos art déco de la ciudad.",
+ tr:"Unos 15 minutos a pie desde el hotel, o Línea 1 + tranvía.",
+ tip:"No es obligatorio. Guárdalo como plan B si llueve o si llegáis con demasiada energía sobrante."},
+{c:"París",n:"Piscine Roger Le Gall",z:"12e",cat:"Deporte",t:60,p:"€4–6",ll:[48.8447,2.4113],w:5,i:["Tranquilo"],
+ q:"Piscine Roger Le Gall Paris",
+ d:"Piscina municipal a cinco minutos, con cubierta abrible en verano. Opción rara pero real si un día necesitáis desconectar del todo del modo turista.",
+ tr:"5 minutos a pie desde el hotel.",
+ tip:"Solo si el viaje se hace largo. Hace falta llevar gorro de baño, es obligatorio en Francia."},
+
+/* ---------- LONDRES ---------- */
+{c:"Londres",n:"Westminster y Big Ben",z:"Westminster",cat:"Monumento",t:45,p:"Gratis",ll:[51.5007,-0.1246],
+ d:"El Palacio de Westminster, neogótico victoriano de 1870, con la torre Elizabeth y su campana, el Big Ben, restaurada hace pocos años. Al lado, la abadía de Westminster, donde se coronan los reyes desde 1066.",
+ tr:"Northern Line desde Oval a Waterloo + Jubilee a Westminster, o bus 133/59. Unos 20 min.",
+ tip:"Sal del metro por la salida hacia Westminster Pier: aparece el Big Ben de frente."},
+{c:"Londres",n:"Westminster Bridge y South Bank",z:"Lambeth",cat:"Barrio",t:75,p:"Gratis",ll:[51.5060,-0.1160],
+ d:"El paseo por la orilla sur del Támesis, plano y peatonal, que enlaza el London Eye, el Southbank Centre, artistas callejeros, puestos de libros bajo el puente de Waterloo y una sucesión de vistas al Parlamento.",
+ tr:"Cruza desde Westminster. Es la orilla que te queda del lado de tu hotel.",
+ tip:"Tu eje de Londres: casi todo lo que quieres ver está colgando de este paseo."},
+{c:"Londres",n:"Trafalgar Square y National Gallery",z:"Westminster",cat:"Museo",t:90,p:"Gratis",ll:[51.5080,-0.1281],
+ d:"La plaza con la columna de Nelson, los leones de bronce y el Cuarto Plinto que cambia de escultura contemporánea cada año. Detrás, la National Gallery: entrada gratis y salas con Van Gogh, Turner, Vermeer, Velázquez y Caravaggio.",
+ tr:"Northern Line desde Oval a Charing Cross, directa, unos 10 min.",
+ tip:"El mejor plan si llueve. Con hora y media eliges dos o tres salas y sales."},
+{c:"Londres",n:"Covent Garden y Neal's Yard",z:"Covent Garden",cat:"Barrio",t:75,p:"Variable",ll:[51.5117,-0.1240],
+ d:"Antiguo mercado de flores y verduras de 1830, hoy galería cubierta con tiendas, terrazas y músicos clásicos tocando en el sótano. A cinco minutos, Neal's Yard: un patio diminuto con las fachadas pintadas de colores fuertes.",
+ tr:"5 minutos a pie desde Trafalgar Square. Metro Piccadilly Line a Covent Garden.",
+ tip:"Neal's Yard es fácil de pasar de largo: se entra por un callejón estrecho desde Shorts Gardens."},
+{c:"Londres",n:"Borough Market",z:"Southwark",cat:"Comida",t:75,p:"£10–20",ll:[51.5055,-0.0910],
+ d:"Mercado de alimentación con mil años de historia bajo una estructura de hierro victoriana, junto a la catedral de Southwark. Quesos, ostras, raclette fundida al momento, salchichas, curry y pasteles. Es el mejor sitio para comer de Londres sin sentarte en un restaurante.",
+ tr:"Northern Line desde Oval a London Bridge, directa, unos 8 min. Cerrado los domingos.",
+ tip:"Antes de las 13:00 hay bastante menos cola. Aquí es donde comes, no en restaurante."},
+{c:"Londres",n:"Tate Modern y Millennium Bridge",z:"Bankside",cat:"Museo",t:90,p:"Gratis",ll:[51.5076,-0.0994],
+ d:"Una central eléctrica de los años cuarenta convertida en museo de arte moderno, con la Turbine Hall de 35 metros de altura como sala principal. La entrada es gratis y la última planta tiene un mirador sobre el Támesis y St Paul's. El Millennium Bridge, peatonal, sale de la puerta.",
+ tr:"Northern Line a London Bridge + 12 min a pie por la orilla.",
+ tip:"Como conversión de edificio industrial es de las mejores del mundo. Sube al mirador aunque no veas arte."},
+{c:"Londres",n:"St Paul's Cathedral",z:"City",cat:"Monumento",t:45,p:"Gratis por fuera",ll:[51.5138,-0.0984],
+ d:"La cúpula de Christopher Wren, terminada en 1710 y símbolo de la resistencia durante los bombardeos. Es una triple cúpula: la que se ve fuera, la que se ve dentro y una estructura de ladrillo escondida entre ambas que sostiene la linterna.",
+ tr:"Cruza el Millennium Bridge desde Tate Modern, 5 minutos.",
+ tip:"Entrar cuesta unas £26. Desde el puente tienes la estampa que sale en todas las fotos, gratis."},
+{c:"Londres",n:"Sky Garden",z:"City",cat:"Mirador",t:60,p:"Gratis con reserva",ll:[51.5111,-0.0836],
+ d:"Tres plantas acristaladas con jardín tropical en lo alto del edificio del Walkie Talkie, a 155 metros. Vista abierta al Támesis, el Shard y la City. Es el mirador gratuito más alto de Londres, pero exige reservar franja horaria por web.",
+ tr:"Northern Line a Bank + 8 minutos a pie.",
+ tip:"Reserva ya: las franjas se abren con unas tres semanas y vuelan en horas."},
+{c:"Londres",n:"Tower Bridge",z:"Tower Hill",cat:"Monumento",t:45,p:"Gratis por fuera",ll:[51.5055,-0.0754],
+ d:"Puente basculante de 1894 con dos torres neogóticas que esconden una estructura de acero. Todavía se levanta para dejar pasar barcos varias veces por semana, y el horario está publicado en su web. Al lado, la Torre de Londres.",
+ tr:"Northern Line a London Bridge + 12 min a pie por la orilla sur.",
+ tip:"Es el que todo el mundo confunde con el London Bridge. Mírale desde Shad Thames, en la orilla sur."},
+{c:"Londres",n:"Buckingham Palace y St James's Park",z:"St James's",cat:"Parque",t:75,p:"Gratis",ll:[51.5027,-0.1340],
+ d:"La residencia oficial del monarca desde 1837 y, delante, el parque real más antiguo de Londres, con lago, pelícanos y un puente peatonal desde el que se ve el palacio por un lado y las torres de Whitehall por el otro.",
+ tr:"Victoria Line desde Vauxhall a Green Park, o bus 36/185 hasta Victoria.",
+ tip:"La mejor vista del palacio es desde el puente del lago, no desde la verja. El cambio de guardia no es diario: consulta la web."},
+{c:"Londres",n:"Piccadilly Circus y Regent Street",z:"West End",cat:"Compras",t:60,p:"Variable",ll:[51.5100,-0.1340],
+ d:"El cruce con las pantallas luminosas y la estatua de Eros, y desde ahí la curva de Regent Street, diseñada por Nash en 1811 con fachadas continuas de piedra. Es la calle comercial más elegante de la ciudad.",
+ tr:"Bakerloo o Piccadilly Line. 10 minutos a pie desde Trafalgar Square.",
+ tip:"De día es solo una rotonda con gente. Ven de noche, cuando los luminosos hacen el trabajo."},
+{c:"Londres",n:"Soho, Chinatown y Carnaby",z:"West End",cat:"Comida",t:120,p:"£15–30",ll:[51.5115,-0.1310],
+ d:"Tres barrios pegados: Chinatown con sus arcos rojos y restaurantes cantoneses y de Sichuan, Carnaby Street con tiendas y calles peatonales decoradas, y Soho con bares, teatros y locales pequeños. Es donde Londres sale por la noche.",
+ tr:"5 minutos a pie desde Piccadilly Circus.",
+ tip:"Tu plan del 8 de septiembre. Chinatown para cenar bien y barato; Carnaby para comprar; Soho para el ambiente."},
+{c:"Londres",n:"British Museum",z:"Bloomsbury",cat:"Museo",t:120,p:"Gratis",ll:[51.5194,-0.1270],
+ d:"Ocho millones de piezas y entrada gratuita. La Piedra Rosetta, los mármoles del Partenón, momias egipcias y el Gran Atrio cubierto por la retícula de vidrio de Norman Foster, que por sí sola merece el paseo.",
+ tr:"Northern Line desde Oval a Tottenham Court Road, directa, unos 15 min.",
+ tip:"Con dos horas basta: Rosetta, Partenón, Egipto y fuera. Intentar verlo entero es un error."},
+{c:"Londres",n:"Camden Market",z:"Camden",cat:"Mercado",t:120,p:"£10–25",ll:[51.5416,-0.1462],
+ d:"Un laberinto de mercados encadenados junto al canal Regent's, en antiguas caballerizas de ladrillo. Ropa alternativa, vinilos, tatuajes y decenas de puestos de comida callejera de todo el mundo, con mesas junto a la esclusa.",
+ tr:"Northern Line desde Oval a Camden Town, directa y sin cambios. Unos 25 min.",
+ tip:"Directo desde tu hotel en una sola línea. Es de lo más fácil de encajar en una tarde suelta."},
+{c:"Londres",n:"Portobello Road y Notting Hill",z:"Notting Hill",cat:"Mercado",t:120,p:"Gratis",ll:[51.5170,-0.2050],
+ d:"Calle larga y en cuesta con casas de colores pastel a los lados, anticuarios y el mercado de antigüedades más grande del mundo los sábados. El resto de la semana es un paseo tranquilo de barrio acomodado.",
+ tr:"Victoria Line desde Vauxhall a Oxford Circus + Central a Notting Hill Gate. Unos 35 min.",
+ tip:"Sábado es mercado grande y marea de gente; entre semana, paseo tranquilo. Elige según el ánimo."},
+{c:"Londres",n:"Shakespeare's Globe",z:"Bankside",cat:"Monumento",t:40,p:"Gratis por fuera",ll:[51.5081,-0.0972],
+ d:"Reconstrucción fiel del teatro isabelino de 1599, levantada en los años noventa con roble, cal y el único techo de paja autorizado en Londres desde el Gran Incendio de 1666. Se puede visitar y todavía se representa a cielo abierto.",
+ tr:"Al lado de Tate Modern, en el mismo paseo de la orilla sur.",
+ tip:"Queda exactamente de paso entre Tate Modern y Borough Market: no cuesta desviarse."},
+{c:"Londres",n:"Brick Lane",z:"Shoreditch",cat:"Barrio",t:90,p:"£10–20",ll:[51.5210,-0.0715],
+ d:"Calle de inmigración sucesiva, hoy con murales enormes en cada esquina, tiendas vintage, bagels judíos abiertos toda la noche y una hilera de restaurantes de curry bengalí. Es el Londres que no sale en ningún tour.",
+ tr:"Northern Line a Bank + Central a Liverpool Street + 10 min a pie.",
+ tip:"Los murales cambian cada pocos meses. Domingo hay mercado en la propia calle."},
+
+/* -- Londres: radio 15 min desde el Maiden Oval -- */
+{c:"Londres",n:"Thames Path al atardecer",z:"Albert Embankment",cat:"Parque",t:75,p:"Gratis",ll:[51.4900,-0.1230],w:12,
+ i:["Caminar","Fotos","Tranquilo"],q:"Thames Path Albert Embankment London",
+ d:"El sendero peatonal que sigue el río. Desde tu hotel llegas al Támesis a la altura de Vauxhall y Albert Embankment, con el Parlamento recortado río arriba. Sin monumentos, sin colas y sin metro: solo el río y la luz de la tarde.",
+ tr:"Unos 12 minutos a pie desde el hotel, pasando por Kennington Park.",
+ tip:"La mejor idea nueva del viaje para Londres: reserva una tarde entera a esto en vez de volver directo al hotel."},
+{c:"Londres",n:"Kennington Park",z:"Kennington",cat:"Parque",t:40,p:"Gratis",ll:[51.4837,-0.1064],w:3,
+ d:"Parque de barrio a tres minutos, con jardín amurallado, plátanos viejos y campos de deporte. Fue terreno común y escenario de mítines cartistas en el XIX.",
+ tr:"3 minutos a pie desde el hotel.",
+ tip:"Es tu atajo natural hacia el Thames Path, así que lo cruzas de camino sin perder tiempo."},
+{c:"Londres",n:"The Kia Oval",z:"Kennington",cat:"Deporte",t:45,p:"Gratis por fuera",ll:[51.4837,-0.1150],w:6,
+ i:["Cultura","Fotos","Caminar"],q:"Kia Oval cricket ground London",
+ d:"Uno de los estadios de críquet más antiguos del mundo, en funcionamiento desde 1845, con su gasómetro victoriano al lado como telón de fondo. El críquet es una institución británica que no vas a ver en ningún tour.",
+ tr:"6 minutos a pie desde el hotel.",
+ tip:"Si hay partido, hasta el ambiente exterior merece el paseo. Comprueba el calendario esos días."},
+{c:"Londres",n:"The Pilgrim Pub",z:"Kennington",cat:"Pub",t:75,p:"£10–20",ll:[51.4870,-0.1090],w:8,
+ q:"The Pilgrim Pub Kennington London",
+ d:"Pub de barrio a menos de diez minutos, del tipo que usan los vecinos y no los turistas. Cerveza de barril, comida sencilla y precio contenido para lo que es Londres.",
+ tr:"8 minutos a pie desde el hotel.",
+ tip:"Tu pub británico sin coger el Tube. Ideal para la última noche: caminar, cenar y volver andando."},
+{c:"Londres",n:"The Jolly Gardeners",z:"Vauxhall",cat:"Pub",t:90,p:"£20–40",ll:[51.4855,-0.1195],w:10,
+ q:"The Jolly Gardeners Vauxhall London",
+ d:"Pub con cocina más ambiciosa, a diez minutos andando en dirección a Vauxhall. Sube bastante el ticket respecto a un pub normal, pero se come claramente mejor.",
+ tr:"10 minutos a pie desde el hotel.",
+ tip:"La opción de cena sentada del barrio. Reserva si vais un viernes o sábado."},
+{c:"Londres",n:"Oval Underground",z:"Kennington",cat:"Transporte",t:2,p:"Contactless",ll:[51.4819,-0.1128],w:2,
+ i:["Caminar"],q:"Oval tube station London",
+ d:"Northern Line a dos minutos del hotel. Directa y sin cambios a Waterloo, Charing Cross, London Bridge, Tottenham Court Road y Camden Town: cinco de tus destinos principales.",
+ tr:"2 minutos a pie desde el hotel.",
+ tip:"Es la mejor conexión de los cuatro hoteles del viaje. Aprovéchala con la misma tarjeta todo el día."}
+];
+
+const T={
+Madrid:{base:"Todo el centro se hace andando desde tu hotel en Carretas 3.",
+ kv:[["Billete","Metro sencillo zona A: €1,50–2,00 según estaciones. La Tarjeta Multi cuesta €2,50 una vez y se recarga."],
+     ["Aeropuerto","Metro L8 desde T1–T4 a Nuevos Ministerios + L10/L1 a Sol, con suplemento de €3. Alternativa: Exprés Aeropuerto (bus amarillo) a Atocha o Cibeles por €5, en efectivo."],
+     ["Contactless","Los tornos aceptan tarjeta o móvil."],
+     ["Regla","Si está a menos de 25 minutos andando, camina: el metro con cambios tarda casi lo mismo."]]},
+Roma:{base:"Tu hotel está en Aurelio, fuera del centro. Nunca vuelvas al hotel entre actividades.",
+ kv:[["Billete","BIT sencillo €1,50, válido 100 minutos con transbordos de bus y un solo viaje de metro. Roma 24h €7, 48h €12,50, 72h €18."],
+     ["Validar","Hay que validar siempre al subir al bus. Sin validar no vale y hay multa."],
+     ["Contactless","Los tornos del metro aceptan tarjeta o móvil. Usa siempre la misma."],
+     ["Al centro","Bus 46 o 49 a Piazza Risorgimento, o Metro A desde Cornelia/Battistini. La línea A es tu eje: Ottaviano, Spagna, Barberini, Termini."],
+     ["Aeropuerto","Leonardo Express Fiumicino–Termini, 32 min, unos €14. Ciampino: bus a Termini, unos €6."]]},
+"París":{base:"Porte de Vincennes es terminal de la Línea 1, y casi todo tu itinerario cuelga de esa línea.",
+ kv:[["Billete","Ticket Métro–Train–RER zona 1: unos €2,50. En carnet de 10 sale más barato. Navigo Easy es una tarjeta recargable de €2."],
+     ["Línea 1","Sin trasbordo: Bastille, Hôtel de Ville, Châtelet, Louvre, Tuileries, Concorde, Champs-Élysées, Étoile, La Défense."],
+     ["Contactless","Muchos tornos ya aceptan móvil o tarjeta. Si no, compra en la máquina."],
+     ["Horario","El metro cierra sobre la 01:15 entre semana y las 02:15 viernes y sábado. Calcula el último tren si cenas tarde."],
+     ["Aeropuerto","CDG: RER B a Châtelet + Línea 1. Orly: Orlyval + RER B, o tranvía T7."]]},
+Londres:{base:"Oval está en la Northern Line: directo a Waterloo, Charing Cross, London Bridge y Camden.",
+ kv:[["Pago","Contactless o Apple Pay en el torno. No compres billete de papel: cuesta casi el doble."],
+     ["Regla de oro","Usa el mismo dispositivo o tarjeta todo el día. Si mezclas iPhone, Apple Watch y tarjeta física, el tope diario no se aplica y pagas de más."],
+     ["Coste","Zona 1 en hora punta: unas £2,90, con tope diario. Superado el tope, el resto del día no cobra."],
+     ["Tocar","Metro: al entrar y al salir. Bus: solo al entrar, tarifa plana £1,75 con transbordo gratis en una hora."],
+     ["Luton","El aeropuerto más lejano. Thameslink desde Blackfriars o St Pancras a Luton Airport Parkway + DART. Calcula 75–90 minutos."]]},
+Florencia:{base:"El centro histórico es peatonal y se cruza entero en 20 minutos.",
+ kv:[["Billete","Bus urbano unos €1,70 comprado antes de subir, más caro a bordo. Válido 90 minutos."],
+     ["Piazzale","Bus 12 o 13 para subir a Piazzale Michelangelo sin la cuesta."],
+     ["Regla","Si el tour te deja en Santa Maria Novella, todo lo importante está a menos de 15 minutos a pie."]]}
+};
+
+/* veredicto de cada hotel como micro-base de exploración */
+const BASE={
+ Madrid:{v:"Caminabilidad máxima: el hotel está en Sol, así que medio itinerario cae dentro del radio peatonal. Aquí no hace falta metro casi nunca.",
+   r:"Base peatonal total. El transporte solo para Retiro, Debod y aeropuerto."},
+ Roma:{v:"Zona residencial. Lo que hay en el radio peatonal es metro, restaurantes de barrio, el parque de pinos y el propio hotel. No fuerces atracciones a 15 minutos: no las hay.",
+   r:"Puerta de entrada al Metro A, no base turística. Cornelia a unos 600 m y el Vaticano a cuatro paradas."},
+ Florencia:{v:"No dormís aquí: llegáis con el tour. Todo el centro histórico está dentro de 15 minutos andando desde Santa Maria Novella.",
+   r:"Ciudad entera en radio peatonal. Solo el Piazzale Michelangelo pide bus."},
+ "París":{v:"Barrio real, no dormitorio. Metro a 7 min, Bois de Vincennes a 15, pastelería a 4 y un mural a 3. Merece una salida propia, no solo dormir.",
+   r:"Buena micro-base. Terminal de Línea 1 y bosque al lado: aprovecha el barrio una noche."},
+ Londres:{v:"El mejor de los cuatro hoteles para explorar andando: Tube a 2 min, parque a 3, estadio de críquet a 6, pubs a 8–10 y el Támesis a 12–15.",
+   r:"Reserva una tarde o noche entera solo para caminar desde aquí. Sin Tube, sin Uber, sin plan."}
+};
+
+/* ============================================================
+   LÓGICA
+   ============================================================ */
+const CITIES=["Madrid","Roma","Florencia","París","Londres"];
+const HEX={Madrid:"#c9971b",Roma:"#b5451b",Florencia:"#3e6b4f","París":"#1f3a93",Londres:"#c41e3a"};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+let city="Madrid",cat="Todo",band="Todo",sortMode="ruta",me=null,view="list",selId=null;
+
+/* intenciones: qué busco ahora mismo */
+const INTENTS=["Comer","Café","Pub","Parque","Cultura","Fotos","Comprar","Caminar","Noche","Tranquilo"];
+const BY_CAT={Comida:["Comer","Noche"],Mercado:["Comer","Comprar","Caminar"],
+ Parque:["Parque","Caminar","Tranquilo"],Mirador:["Fotos","Caminar"],
+ Museo:["Cultura","Tranquilo"],Monumento:["Cultura","Fotos"],
+ Plaza:["Caminar","Fotos","Noche"],Barrio:["Caminar","Noche"],Compras:["Comprar","Caminar"],
+ Café:["Café","Comer"],Pub:["Pub","Noche","Comer"],Transporte:["Caminar"],
+ Arte:["Fotos","Caminar"],Deporte:["Tranquilo"],Hotel:["Tranquilo","Noche"]};
+const ints=p=>p.i||BY_CAT[p.cat]||[];
+
+/* minutos a pie: dato explícito si lo hay, si no distancia real con factor de rodeo */
+const BANDS=[["Todo",1e9],["≤5 min",5],["≤10 min",10],["≤15 min",15],["≤30 min",30]];
+function walkMin(p,from){
+  if(!me && p.w!=null) return p.w;
+  return Math.max(1,Math.round(dist(from,p.ll)*1.35/4.8*60));
+}
+const levelOf=w=>w<=15?1:(w<=45?2:3);
+const LVLTXT={1:"Nivel 1 · desde el hotel",2:"Nivel 2 · transporte corto",3:"Nivel 3 · excursión"};
+
+/* guardado tolerante: si localStorage está bloqueado, sigue en memoria */
+let picks=new Set();
+try{picks=new Set(JSON.parse(localStorage.getItem("eu26picks")||"[]"))}catch(e){}
+function save(){try{localStorage.setItem("eu26picks",JSON.stringify([...picks]))}catch(e){}}
+
+P.forEach((p,i)=>p.id=p.c.slice(0,2).toUpperCase()+i);
+const gq=p=>encodeURIComponent(p.q||(p.n+" "+(p.c==="París"?"Paris":p.c)));
+const gmaps=p=>"https://www.google.com/maps/search/?api=1&query="+gq(p);
+const gdir=(p,m)=>"https://www.google.com/maps/dir/?api=1&destination="+gq(p)+"&travelmode="+m;
+const gweb=p=>"https://www.google.com/search?q="+gq(p);
+const gimg=p=>"https://www.google.com/search?tbm=isch&q="+gq(p);
+
+function dist(a,b){const R=6371,r=x=>x*Math.PI/180,dLa=r(b[0]-a[0]),dLo=r(b[1]-a[1]);
+ const h=Math.sin(dLa/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dLo/2)**2;
+ return 2*R*Math.asin(Math.sqrt(h));}
+const fmt=k=>k<1?Math.round(k*1000)+" m":k.toFixed(1)+" km";
+
+$("#cities").innerHTML=CITIES.map(c=>`<button class="city" data-c="${c}">${c}<b>${P.filter(p=>p.c===c).length}</b></button>`).join("");
+$("#cities").onclick=e=>{const b=e.target.closest(".city");if(!b)return;city=b.dataset.c;cat="Todo";selId=null;render();};
+
+function current(){
+  const q=$("#q").value.trim().toLowerCase();
+  const from=me||HOTEL[city].ll;
+  const max=(BANDS.find(b=>b[0]===band)||BANDS[0])[1];
+  let l=P.filter(p=>p.c===city);
+  l.forEach(p=>{p._d=dist(from,p.ll);p._w=walkMin(p,from);p._l=levelOf(p._w);});
+  l=l.filter(p=>cat==="Todo"||ints(p).includes(cat))
+     .filter(p=>p._w<=max)
+     .filter(p=>!q||(p.n+" "+p.z+" "+p.cat+" "+p.d+" "+p.tip+" "+p.tr).toLowerCase().includes(q));
+  if(sortMode==="cerca")l.sort((a,b)=>a._d-b._d);
+  return l;
+}
+
+function cardHTML(p,i){
+  const on=picks.has(p.id);
+  return `<details class="card" id="c_${p.id}">
+    <summary>
+      <div class="num">${i+1}</div>
+      <div class="hd">
+        <div class="nm">${esc(p.n)}</div>
+        <div class="mt">${esc(p.z)} · <i>${p.cat}</i> · ${p.t} min · ${esc(p.p)}</div>
+        <div class="km" style="text-align:left"><span class="lvl l${p._l||3}"></span>${p._w||"?"} min a pie · ${fmt(p._d||0)} ${me?"de ti":"del hotel"}</div>
+      </div>
+      <button class="pick ${on?"on":""}" data-id="${p.id}" title="Guardar en mi lista">${on?"★":"☆"}</button>
+    </summary>
+    <div class="body">
+      <p class="desc">${esc(p.d)}</p>
+      <div class="row"><b>Nivel</b><span><span class="lvl l${p._l||3}"></span>${LVLTXT[p._l||3]}</span></div>
+      <div class="row"><b>Llegar</b><span>${esc(p.tr)}</span></div>
+      <div class="row"><b>Consejo</b><span>${esc(p.tip)}</span></div>
+      <div class="acts">
+        <a class="btn fill" target="_blank" rel="noopener" href="${gmaps(p)}">Ver en Maps</a>
+        <a class="btn" target="_blank" rel="noopener" href="${gdir(p,"transit")}">Cómo llegar</a>
+        <a class="btn gray" target="_blank" rel="noopener" href="${gweb(p)}">Buscar en Google</a>
+        <a class="btn gray" target="_blank" rel="noopener" href="${gimg(p)}">Ver fotos</a>
+      </div>
+    </div>
+  </details>`;
+}
+
+function render(){
+  document.documentElement.style.setProperty("--c",HEX[city]);
+  document.querySelectorAll(".city").forEach(b=>b.classList.toggle("on",b.dataset.c===city));
+  $("#radiohdr").textContent=me?"A pie desde donde estás":"A pie desde el hotel";
+  $("#radio").innerHTML=BANDS.map(([k])=>`<button class="chip ${k===band?"on":""}" data-b="${k}">${k}</button>`).join("");
+  const avail=new Set();P.filter(p=>p.c===city).forEach(p=>ints(p).forEach(x=>avail.add(x)));
+  $("#intent").innerHTML=["Todo",...INTENTS.filter(x=>avail.has(x))]
+    .map(c=>`<button class="chip ${c===cat?"on":""}" data-k="${c}">${c}</button>`).join("");
+  $("#nsel").textContent=picks.size;
+  $("#controls").style.display=view==="list"?"":"none";
+  const l=current();
+  if(view==="list"){
+    $("#count").textContent=`${l.length} propuestas · ${city} · ${band==="Todo"?"todo el radio":"a "+band+" andando"} · ${me?"desde tu ubicación":"desde el hotel"}`;
+    $("#list").innerHTML=l.length?l.map(cardHTML).join(""):`<p class="empty">Sin resultados. Prueba otra palabra o quita el filtro.</p>`;
+  }
+  if(view==="picks")drawPicks();
+  if(view==="transp")drawTransp();
+  if(view==="map")drawMap(l);
+}
+
+function drawPicks(){
+  const l=P.filter(p=>picks.has(p.id));
+  $("#count").textContent=l.length?`${l.length} sitios guardados`:"";
+  if(!l.length){$("#picks").innerHTML=`<p class="empty">Nada guardado todavía.<br>Toca la estrella de cualquier propuesta para añadirla aquí.</p>`;return;}
+  const byCity={};l.forEach(p=>(byCity[p.c]=byCity[p.c]||[]).push(p));
+  $("#picks").innerHTML=CITIES.filter(c=>byCity[c]).map(c=>{
+    const items=byCity[c];
+    items.forEach(p=>{p._d=dist(HOTEL[c].ll,p.ll);p._w=p.w!=null?p.w:Math.max(1,Math.round(p._d*1.35/4.8*60));p._l=levelOf(p._w);});
+    const total=items.reduce((s,p)=>s+p.t,0);
+    return `<div style="--c:${HEX[c]}">
+      <div class="count" style="margin-top:6px">${c.toUpperCase()} · ${items.length} sitios · ${Math.round(total/60*10)/10} h estimadas</div>
+      ${items.map(cardHTML).join("")}</div>`;
+  }).join("");
+}
+
+function drawTransp(){
+  const t=T[city];
+  $("#count").textContent=`${city} · ${HOTEL[city].n}`;
+  $("#transp").innerHTML=`
+   <div class="panel"><h3>${city} · cómo moverte</h3>
+     <p class="desc">${t.base}</p>
+     ${t.kv.map(([k,v])=>`<div class="kv"><b>${k}</b><span>${v}</span></div>`).join("")}
+     <p class="note">Precios y horarios orientativos: confírmalos en la máquina o la app oficial el mismo día.</p></div>
+   <div class="panel"><h3>Radio 15 min · a pie desde el hotel</h3>
+     <p class="desc">${BASE[city].v}</p>
+     ${P.filter(p=>p.c===city).map(p=>({p,w:p.w!=null?p.w:Math.max(1,Math.round(dist(HOTEL[city].ll,p.ll)*1.35/4.8*60))}))
+        .filter(o=>o.w<=15).sort((a,b)=>a.w-b.w)
+        .map(o=>`<div class="kv"><b>${o.w} min</b><span>${esc(o.p.n)}</span></div>`).join("")
+        || `<div class="kv"><b>—</b><span>Nada relevante en el radio peatonal: aquí el hotel es puerta de transporte, no base de paseo.</span></div>`}
+   </div>
+   <div class="panel"><h3>Tu base</h3>
+     <div class="kv"><b>Hotel</b><span>${HOTEL[city].n}</span></div>
+     <div class="kv"><b>Veredicto</b><span>${BASE[city].r}</span></div>
+     <div class="acts">
+       <a class="btn fill" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${HOTEL[city].ll.join(",")}">Ver hotel en Maps</a>
+       <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${HOTEL[city].ll.join(",")}&travelmode=transit">Volver al hotel</a>
+     </div></div>`;
+}
+
+/* ---- mapa: Leaflet si hay red, SVG propio como respaldo ---- */
+let lmap=null,llayer=null;
+function drawMap(l){
+  $("#count").textContent=`${city} · ${l.length} puntos${band==="Todo"?"":" a "+band+" andando"}`;
+  const p0=P.find(x=>x.id===selId);
+  $("#sel").innerHTML=p0?cardHTML(p0,l.findIndex(x=>x.id===p0.id)).replace("<details","<details open"):"";
+  if(typeof L!=="undefined"){
+    $("#map").hidden=false;$("#planbox").hidden=true;
+    $("#mapnote").textContent="Toca un punto para abrir la ficha debajo del mapa. El marcador oscuro es tu hotel.";
+    const h=HOTEL[city].ll;
+    if(!lmap){
+      lmap=L.map("map",{scrollWheelZoom:false});
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {maxZoom:19,attribution:"© OpenStreetMap"}).addTo(lmap);
+    }
+    if(llayer)llayer.remove();
+    llayer=L.layerGroup().addTo(lmap);
+    L.circle(h,{radius:1200,color:HEX[city],weight:1,dashArray:"4 4",fill:false}).addTo(llayer);
+    L.marker(h).addTo(llayer).bindPopup(`<b>Hotel</b><br>${HOTEL[city].n}<br><span style="color:#6d7f92">El círculo marca unos 15 min andando</span>`);
+    l.forEach((p,i)=>{
+      L.circleMarker(p.ll,{radius:11,color:"#fff",weight:2,fillColor:HEX[city],fillOpacity:1})
+       .addTo(llayer)
+       .on("click",()=>{selId=p.id;render();})
+       .bindTooltip(String(i+1),{permanent:true,direction:"center",className:"mnum"})
+       .bindPopup(`<b>${esc(p.n)}</b><br>${esc(p.z)} · ${p._w} min a pie · ${esc(p.p)}<br>
+         <a href="${gmaps(p)}" target="_blank" rel="noopener">Google Maps</a> ·
+         <a href="${gdir(p,"transit")}" target="_blank" rel="noopener">Cómo llegar</a>`);
+    });
+    if(me)L.circleMarker(me,{radius:8,color:"#fff",weight:2,fillColor:"#22c55e",fillOpacity:1})
+           .addTo(llayer).bindPopup("Estás aquí");
+    const pts=[h,...l.map(p=>p.ll)];if(me)pts.push(me);
+    lmap.fitBounds(L.latLngBounds(pts).pad(.18));
+    setTimeout(()=>lmap.invalidateSize(),100);
+    return;
+  }
+  $("#map").hidden=true;$("#planbox").hidden=false;
+  $("#mapnote").textContent="Sin conexión: mapa esquemático dibujado dentro del archivo. El cuadrado negro es tu hotel.";
+  const h=HOTEL[city].ll;
+  const pts=[{ll:h,hotel:true},...l];
+  const lat0=h[0]*Math.PI/180;
+  const X=p=>p.ll[1]*Math.cos(lat0), Y=p=>p.ll[0];
+  let xs=pts.map(X),ys=pts.map(Y);
+  if(me){xs.push(me[1]*Math.cos(lat0));ys.push(me[0]);}
+  let minx=Math.min(...xs),maxx=Math.max(...xs),miny=Math.min(...ys),maxy=Math.max(...ys);
+  const padx=(maxx-minx||.01)*.12,pady=(maxy-miny||.01)*.12;
+  minx-=padx;maxx+=padx;miny-=pady;maxy+=pady;
+  const W=340,H=Math.max(220,Math.min(420,W*(maxy-miny)/(maxx-minx||1)));
+  const sx=v=>(v-minx)/(maxx-minx)*W, sy=v=>H-(v-miny)/(maxy-miny)*H;
+
+  /* barra de escala: 1 km en grados de longitud corregidos */
+  const kmx=(1/111.32)*Math.cos(lat0)*Math.cos(lat0);
+  const barPx=Math.min(W*.4,(kmx/(maxx-minx))*W);
+
+  let s=`<svg class="plan" viewBox="0 0 ${W} ${H+22}" xmlns="http://www.w3.org/2000/svg">
+    <rect x="0" y="0" width="${W}" height="${H}" fill="#f7f8fa" stroke="#d3d9e0"/>`;
+  l.forEach(p=>{s+=`<line x1="${sx(X({ll:h}))}" y1="${sy(Y({ll:h}))}" x2="${sx(X(p))}" y2="${sy(Y(p))}" stroke="#dfe4ea" stroke-width="1"/>`;});
+  l.forEach((p,i)=>{
+    s+=`<circle class="p ${selId===p.id?"sel":""}" data-id="${p.id}" cx="${sx(X(p))}" cy="${sy(Y(p))}" r="10" fill="${HEX[city]}" stroke="#fff" stroke-width="2"/>
+        <text x="${sx(X(p))}" y="${sy(Y(p))+3.5}" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="9" fill="#fff" pointer-events="none">${i+1}</text>`;});
+  s+=`<rect x="${sx(X({ll:h}))-7}" y="${sy(Y({ll:h}))-7}" width="14" height="14" fill="#111820" stroke="#fff" stroke-width="2"/>
+      <text x="${sx(X({ll:h}))}" y="${sy(Y({ll:h}))-12}" text-anchor="middle" class="maplabel">HOTEL</text>`;
+  if(me)s+=`<circle cx="${sx(me[1]*Math.cos(lat0))}" cy="${sy(me[0])}" r="7" fill="#22c55e" stroke="#fff" stroke-width="2"/>`;
+  s+=`<line x1="10" y1="${H+12}" x2="${10+barPx}" y2="${H+12}" stroke="#6d7f92" stroke-width="2"/>
+      <text x="${14+barPx}" y="${H+15}" class="scalebar">1 km</text></svg>`;
+  $("#plan").innerHTML=s;
+  $("#plan").onclick=e=>{const c=e.target.closest("circle.p");if(!c)return;selId=c.dataset.id;render();};
+}
+
+/* ---- eventos ---- */
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".pick");if(!b)return;
+  e.preventDefault();
+  const id=b.dataset.id;
+  picks.has(id)?picks.delete(id):picks.add(id);
+  save();
+  b.classList.toggle("on");b.textContent=picks.has(id)?"★":"☆";
+  $("#nsel").textContent=picks.size;
+  if(view==="picks")drawPicks();
+});
+$("#intent").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;cat=b.dataset.k;render();};
+$("#radio").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;band=b.dataset.b;render();};
+$("#q").oninput=render;
+$("#sort").onclick=()=>{sortMode=sortMode==="ruta"?"cerca":"ruta";
+  $("#sort").textContent="Orden: "+(sortMode==="ruta"?"ruta":"cercanía");render();};
+$("#gps").onclick=()=>{const b=$("#gps");
+  if(me){me=null;b.textContent="GPS off";b.classList.remove("on");render();return;}
+  if(!navigator.geolocation){b.textContent="No disponible";return;}
+  b.textContent="Buscando…";
+  navigator.geolocation.getCurrentPosition(
+   pos=>{me=[pos.coords.latitude,pos.coords.longitude];b.textContent="GPS on";b.classList.add("on");
+     sortMode="cerca";$("#sort").textContent="Orden: cercanía";render();},
+   ()=>{b.textContent="Sin señal";setTimeout(()=>b.textContent="GPS off",2200);},
+   {enableHighAccuracy:true,timeout:9000});};
+document.querySelector("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  view=b.dataset.v;
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
+  $("#list").hidden=view!=="list";$("#picks").hidden=view!=="picks";
+  $("#transp").hidden=view!=="transp";$("#mapwrap").hidden=view!=="map";
+  render();};
+render();
+</script>
+</body>
+</html>
